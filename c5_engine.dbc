@@ -1,0 +1,102 @@
+VERSION "C5 Corvette J1850 VPW to CAN gateway, engine frame 0x600"
+
+NS_ :
+	NS_DESC_
+	CM_
+	BA_DEF_
+	BA_
+	VAL_
+	CAT_DEF_
+	CAT_
+	FILTER
+	BA_DEF_DEF_
+	EV_DATA_
+	ENVVAR_DATA_
+	SGTYPE_
+	SGTYPE_VAL_
+	BA_DEF_SGTYPE_
+	BA_SGTYPE_
+	SIG_TYPE_REF_
+	VAL_TABLE_
+	SIG_GROUP_
+	SIG_VALTYPE_
+	SIGTYPE_VALTYPE_
+	BO_TX_BU_
+	BA_DEF_REL_
+	BA_REL_
+	BA_DEF_DEF_REL_
+	BU_SG_REL_
+	BU_EV_REL_
+	BU_BO_REL_
+	SG_MUL_VAL_
+
+BS_:
+
+BU_: C5_Gateway MXG
+
+BO_ 1536 C5_Engine: 8 C5_Gateway
+ SG_ Engine_RPM : 7|16@0+ (1,0) [0|8000] "rpm" MXG
+ SG_ Vehicle_Speed : 23|8@0+ (1,0) [0|255] "km/h" MXG
+ SG_ Throttle_Position : 31|8@0+ (0.5,0) [0|100] "%" MXG
+ SG_ Coolant_Temp : 39|8@0+ (1,-40) [-40|215] "degC" MXG
+ SG_ Valid_RPM : 40|1@0+ (1,0) [0|1] "" MXG
+ SG_ Valid_Speed : 41|1@0+ (1,0) [0|1] "" MXG
+ SG_ Valid_Throttle : 42|1@0+ (1,0) [0|1] "" MXG
+ SG_ Valid_Coolant : 43|1@0+ (1,0) [0|1] "" MXG
+ SG_ Frame_Counter : 55|16@0+ (1,0) [0|65535] "" MXG
+
+BO_ 1537 C5_Chassis: 8 C5_Gateway
+ SG_ Wheel_Speed_FL : 7|8@0+ (0.2778,0) [0|70.8] "mph" MXG
+ SG_ Wheel_Speed_FR : 15|8@0+ (0.2778,0) [0|70.8] "mph" MXG
+ SG_ Wheel_Speed_RL : 23|8@0+ (0.2778,0) [0|70.8] "mph" MXG
+ SG_ Wheel_Speed_RR : 31|8@0+ (0.2778,0) [0|70.8] "mph" MXG
+ SG_ Brake_Pedal : 39|8@0+ (0.5,0) [0|100] "%" MXG
+ SG_ Oil_Temp : 47|8@0+ (1,-40) [-40|215] "degC" MXG
+ SG_ Battery_Voltage : 55|8@0+ (0.1,0) [0|25.5] "V" MXG
+ SG_ Valid_Wheels : 56|1@0+ (1,0) [0|1] "" MXG
+ SG_ Valid_Brake : 57|1@0+ (1,0) [0|1] "" MXG
+ SG_ Valid_Oil : 58|1@0+ (1,0) [0|1] "" MXG
+ SG_ Valid_Battery : 59|1@0+ (1,0) [0|1] "" MXG
+
+BO_ 1538 C5_Powertrain: 8 C5_Gateway
+ SG_ Trans_Fluid_Temp : 7|8@0+ (1,-40) [-40|215] "degC" MXG
+ SG_ Oil_Pressure_Raw : 15|8@0+ (1,0) [0|255] "raw" MXG
+ SG_ Valid_Trans : 16|1@0+ (1,0) [0|1] "" MXG
+ SG_ Valid_OilPressure : 17|1@0+ (1,0) [0|1] "" MXG
+
+
+CM_ BO_ 1536 "Engine data from the C5 PCM, sent by the ESP32 gateway at 20 Hz. All multi-byte values are big-endian (Motorola).";
+CM_ SG_ 1536 Engine_RPM "Engine speed. Polled from OBD-II Mode 01 PID 0C (A*256+B)/4, also updated from the PCM broadcast 88 1B 10 10. Sent as 0 with Valid_RPM = 0 when the sketch option J1850_RPM is 0 (RPM taken from the tach wire instead).";
+CM_ SG_ 1536 Vehicle_Speed "Vehicle speed, whole km/h (OBD-II Mode 01 PID 0D). Always positive; reads 0 at walking pace.";
+CM_ SG_ 1536 Throttle_Position "Throttle position, 0.5 percent per bit. From OBD-II Mode 01 PID 11 (raw*100/255). Note it reads about 10 percent at closed throttle on this car.";
+CM_ SG_ 1536 Coolant_Temp "Coolant temperature. Raw value minus 40 gives degrees C (OBD-II Mode 01 PID 05, also broadcast as 68 49 10 10). Raw 0 means invalid, check Valid_Coolant.";
+CM_ SG_ 1536 Valid_RPM "1 = RPM updated within the last second. When 0, RPM is sent as 0.";
+CM_ SG_ 1536 Valid_Speed "1 = speed updated within the last second. When 0, speed is sent as 0.";
+CM_ SG_ 1536 Valid_Throttle "1 = throttle updated within the last second. When 0, throttle is sent as 0.";
+CM_ SG_ 1536 Valid_Coolant "1 = coolant updated within the last 5 seconds. When 0, the raw value is 0 (reads -40 degC).";
+CM_ SG_ 1536 Frame_Counter "Increments by 1 on every frame and wraps at 65535. A frozen counter means the gateway has stalled.";
+CM_ BO_ 1537 "Chassis data, sent by the ESP32 gateway at 20 Hz. Wheel speeds, brake pedal and oil temp come from GM Mode 2A requests to the ABS module (0x28) and cluster (0x60). Battery from a passive broadcast.";
+CM_ SG_ 1537 Wheel_Speed_FL "Raw byte / 3.6 per a third-party table. Scale UNVERIFIED: check against GPS or the speedometer and adjust the factor.";
+CM_ SG_ 1537 Brake_Pedal "ABS brake sensor voltage scaled 0 percent at 0.61 V (released) to 90 percent at 2.39 V (max pedal). Not a calibrated pressure.";
+CM_ SG_ 1537 Oil_Temp "Cluster DPID 12 byte B minus 40. UNVERIFIED.";
+CM_ SG_ 1537 Battery_Voltage "Broadcast A8 73 60 08, 16-bit / 100, sent as 0.1 V per bit. UNVERIFIED scale: compare with a multimeter.";
+CM_ BO_ 1538 "Powertrain data from PCM Mode 22 requests (PIDs 1940 and 115C), sent at 20 Hz.";
+CM_ SG_ 1538 Trans_Fluid_Temp "PCM Mode 22 PID 1940, raw minus 40. Probable, unverified (read 18 C on a cold car).";
+CM_ SG_ 1538 Oil_Pressure_Raw "PCM Mode 22 PID 115C raw byte. Scale unknown: about 25 with engine off, 98 at idle. Calibrate against a gauge.";
+
+BA_DEF_ BO_ "GenMsgCycleTime" INT 0 65535;
+BA_DEF_DEF_ "GenMsgCycleTime" 0;
+BA_ "GenMsgCycleTime" BO_ 1536 50;
+BA_ "GenMsgCycleTime" BO_ 1537 50;
+BA_ "GenMsgCycleTime" BO_ 1538 50;
+
+VAL_ 1536 Valid_RPM 0 "Stale" 1 "Fresh";
+VAL_ 1536 Valid_Speed 0 "Stale" 1 "Fresh";
+VAL_ 1536 Valid_Throttle 0 "Stale" 1 "Fresh";
+VAL_ 1536 Valid_Coolant 0 "Stale" 1 "Fresh";
+VAL_ 1537 Valid_Wheels 0 "Stale" 1 "Fresh";
+VAL_ 1537 Valid_Brake 0 "Stale" 1 "Fresh";
+VAL_ 1537 Valid_Oil 0 "Stale" 1 "Fresh";
+VAL_ 1537 Valid_Battery 0 "Stale" 1 "Fresh";
+VAL_ 1538 Valid_Trans 0 "Stale" 1 "Fresh";
+VAL_ 1538 Valid_OilPressure 0 "Stale" 1 "Fresh";
